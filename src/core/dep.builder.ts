@@ -27,12 +27,17 @@ export class DepBuilder<T> {
     } else {
       this.config.useClass = v as Constructor<T>;
     }
+
+    if (this.config.mode === "transient" && this.config.useValue) {
+      throw new Error("transient mode cannot be used with useValue provider");
+    }
+
     this.container.add(this.config as DepConfig<T>);
   }
 
   toSelf(): void {
     if (typeof this.config.provide !== "function") {
-      throw new Error("toSelf canot be used if provide is not a constructor");
+      throw new Error("toSelf cannot be used if provide is not a constructor");
     }
     this.config.useClass = this.config.provide;
     this.container.add(this.config as DepConfig<T>);
