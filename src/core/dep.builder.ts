@@ -1,4 +1,4 @@
-import { DepConfig, Token } from "../model";
+import { DepConfig, Token, UseFactory } from "../types";
 import { Constructor, Modes } from "../types";
 import { Container } from "./container";
 
@@ -17,6 +17,16 @@ export class DepBuilder<T> {
   provide(token: Token<T>): Omit<DepBuilder<T>, "provide"> {
     this.config.provide = token;
     return this;
+  }
+
+  import(...deps: Token<unknown>[]): Omit<DepBuilder<T>, "import"> {
+    this.config.imports = deps;
+    return this;
+  }
+
+  toFactory(fn: UseFactory<T>): void {
+    this.config.useFactory = fn;
+    this.container.add(this.config as DepConfig<T>);
   }
 
   to(v: T): void;

@@ -1,7 +1,5 @@
-import { Constructor, TokenMetadata } from "../types";
-import { DepConfig, Token } from "../model";
+import { DepConfig, Token } from "../types";
 import { DepBuilder } from "./dep.builder";
-import { MK } from "../decorator";
 
 export class Container {
   private readonly resolving = new Set<Token<any>>();
@@ -47,6 +45,7 @@ export class Container {
     const imports = this.import(dc);
 
     if (dc.useClass) instance = new dc.useClass(...imports);
+    if (dc.useFactory) instance = dc.useFactory(...imports);
     if (dc.useValue) instance = dc.useValue;
     if (!instance) throw new Error("There is no handler for the provider");
 
@@ -57,27 +56,18 @@ export class Container {
   private rTransient<T>(dc: DepConfig<T>) {
     const imports = this.import(dc);
     if (dc.useClass) return new dc.useClass(...imports);
+    if (dc.useFactory) return dc.useFactory(...imports);
     if (dc.useValue) return dc.useValue;
     throw new Error("There is no handler for the provider");
   }
 
   private import(dc: DepConfig<any>) {
-    const Target = dc.useClass;
-    if (!Target) return [];
-
-    const tokens: TokenMetadata =
-      Reflect.getOwnMetadata(MK.DIInject, Target) ?? {};
-
-    const dependencies: Constructor<unknown>[] =
-      Reflect.getMetadata(MK.ConstructType, Target) ?? [];
-
-    return dependencies.map((d, i) => {
-      const token = tokens[i] ?? d;
-      return this.get(token);
+    return dc.imports.map((d, i) => {
+      return this.get(d);
     });
   }
 
-  private keyToString(key: Token<any>): string {
+  private strKey(key: Token<any>): string {
     if (typeof key === "string") {
       return key;
     } else if (typeof key === "symbol") {
@@ -92,15 +82,11 @@ export class Container {
   private check(key: Token<any>) {
     const arr = Array.from(this.resolving.values());
     arr.push(arr[0]!);
-
     if (this.resolving.has(key)) {
       throw new Error(
-        `Circular dependency: ${arr
-          .map((k) => this.keyToString(k))
-          .join(" => ")}`,
+        `Circular dependency: ${arr.map((k) => this.strKey(k)).join(" => ")}`,
       );
     }
-
     this.resolving.add(key);
   }
 }

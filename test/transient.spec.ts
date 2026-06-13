@@ -1,7 +1,6 @@
 import { test, describe, expect } from "vitest";
-import { Container, Inject, Injectable } from "../src";
+import { Container } from "../src";
 
-@Injectable()
 class UserService {
   get() {
     return "user";

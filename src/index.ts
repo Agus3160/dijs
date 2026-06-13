@@ -1,6 +1,2 @@
-import "reflect-metadata";
-
-export * from './core';
-export * from './model';
-export * from './types';
-export * from './decorator';
+export * from "./core";
+export * from "./types";
