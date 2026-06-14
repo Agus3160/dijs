@@ -31,6 +31,10 @@ export class Container {
     const entry = this.entries.get(key);
     if (!entry) throw new Error("No provider");
 
+    const visiting = new Set<Token<unknown>>();
+    const checked = new Set<Token<unknown>>();
+    this.detectCycle(key, [], visiting, checked);
+
     if (entry.lifetime === "singleton") {
       if (this.singletons.has(key)) return this.singletons.get(key) as T;
       const instance = this.create(entry, scope);
@@ -70,14 +74,34 @@ export class Container {
     }
   }
 
-  private check(key: Token<any>) {
-    const arr = Array.from(this.resolving.values());
-    arr.push(arr[0]!);
-    if (this.resolving.has(key)) {
+  private detectCycle(
+    key: Token<unknown>,
+    path: Token<unknown>[] = [],
+    visiting: Set<Token<unknown>>,
+    checked: Set<Token<unknown>>,
+  ): void {
+    if (checked.has(key)) return;
+
+    if (visiting.has(key)) {
+      const cIndex = path.indexOf(key);
+      const cyclePath = [...path.slice(cIndex), key];
+
       throw new Error(
-        `Circular dependency: ${arr.map((k) => this.strKey(k)).join(" => ")}`,
+        `Circular dependency: ${cyclePath.map((k) => this.strKey(k)).join(" => ")}`,
       );
     }
-    this.resolving.add(key);
+
+    visiting.add(key);
+    path.push(key);
+
+    const deps = this.entries.get(key)?.imports ?? [];
+
+    for (const dep of deps) {
+      this.detectCycle(dep, path, visiting, checked);
+    }
+
+    path.pop();
+    visiting.delete(key);
+    checked.add(key);
   }
 }
