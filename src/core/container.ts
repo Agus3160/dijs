@@ -1,70 +1,61 @@
-import { DepConfig, Token } from "../types";
-import { DepBuilder } from "./dep.builder";
+import { Entry, Token } from "../types";
+import { EntryBuilder } from "./entry.builder";
+import { Scope } from "./scope";
 
 export class Container {
-  private readonly resolving = new Set<Token<any>>();
-  private readonly dependencies = new Map<Token<any>, DepConfig<any>>();
+  private readonly resolving = new Set<Token<unknown>>();
+  private readonly singletons = new Map<Token<unknown>, unknown>();
+  private readonly entries = new Map<Token<unknown>, Entry<unknown>>();
 
-  get<T>(key: Token<T>): T {
-    this.check(key);
-
-    const dc = this.dependencies.get(key);
-    if (!dc) throw new Error("There is no provider");
-
-    let instance: T;
-    switch (dc.mode) {
-      case "singleton":
-        instance = this.rSingleton(dc);
-        break;
-      case "transient":
-        instance = this.rTransient(dc);
-        break;
-    }
-
-    this.resolving.delete(key);
-
-    return instance;
+  createScope(id?: string) {
+    return new Scope(this, id);
   }
 
   singleton<T>(provide: Token<T>) {
-    return new DepBuilder<T>(this, "singleton").provide(provide);
+    return new EntryBuilder<T>(this, "singleton").provide(provide);
   }
 
   transient<T>(provide: Token<T>) {
-    return new DepBuilder<T>(this, "transient").provide(provide);
+    return new EntryBuilder<T>(this, "transient").provide(provide);
   }
 
-  add<T>(dc: DepConfig<T>) {
-    this.dependencies.set(dc.provide, dc);
+  scoped<T>(provide: Token<T>) {
+    return new EntryBuilder<T>(this, "scoped").provide(provide);
   }
 
-  private rSingleton<T>(dc: DepConfig<T>) {
-    if (dc.instance !== undefined) return dc.instance;
-
-    let instance: T | null = null;
-    const imports = this.import(dc);
-
-    if (dc.useClass) instance = new dc.useClass(...imports);
-    if (dc.useFactory) instance = dc.useFactory(...imports);
-    if (dc.useValue) instance = dc.useValue;
-    if (!instance) throw new Error("There is no handler for the provider");
-
-    dc.instance = instance;
-    return instance;
+  add<T>(dc: Entry<T>) {
+    this.entries.set(dc.provide, dc);
   }
 
-  private rTransient<T>(dc: DepConfig<T>) {
-    const imports = this.import(dc);
-    if (dc.useClass) return new dc.useClass(...imports);
-    if (dc.useFactory) return dc.useFactory(...imports);
-    if (dc.useValue) return dc.useValue;
-    throw new Error("There is no handler for the provider");
+  get<T>(key: Token<T>, scope?: Scope): T {
+    const entry = this.entries.get(key);
+    if (!entry) throw new Error("No provider");
+
+    if (entry.lifetime === "singleton") {
+      if (this.singletons.has(key)) return this.singletons.get(key) as T;
+      const instance = this.create(entry, scope);
+      this.singletons.set(key, instance);
+      return instance as T;
+    }
+
+    if (entry.lifetime === "scoped" && scope) {
+      if (scope.cache.has(key)) return scope.cache.get(key) as T;
+      const instance = this.create(entry, scope);
+      scope.cache.set(key, instance);
+      return instance as T;
+    }
+
+    return this.create(entry, scope) as T;
   }
 
-  private import(dc: DepConfig<any>) {
-    return dc.imports.map((d, i) => {
-      return this.get(d);
-    });
+  private create<T>(entry: Entry<T>, scope?: Scope) {
+    let deps: unknown[] = entry.imports.map((d) => this.get(d, scope));
+
+    if (entry.useValue) return entry.useValue;
+    if (entry.useFactory) return entry.useFactory(...deps);
+    if (entry.useClass) return new entry.useClass(...deps);
+
+    throw new Error("Cannot create provider");
   }
 
   private strKey(key: Token<any>): string {
