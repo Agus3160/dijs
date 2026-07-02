@@ -1,6 +1,6 @@
 {
   "name": "tiny-di.js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Lightweight dependency injection container",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
