@@ -58,26 +58,26 @@ db.query("SELECT 1"); // "Executing: SELECT 1"
 const container = new Container();
 ```
 
-| Method | Description |
-|---|---|
+| Method                | Description                                                |
+| --------------------- | ---------------------------------------------------------- |
 | `singleton<T>(token)` | Register a singleton provider (one instance per container) |
-| `transient<T>(token)` | Register a transient provider (new instance each time) |
-| `scoped<T>(token)` | Register a scoped provider (one instance per `Scope`) |
-| `get<T>(token)` | Resolve a dependency |
-| `createScope(id?)` | Create a child `Scope` |
+| `transient<T>(token)` | Register a transient provider (new instance each time)     |
+| `scoped<T>(token)`    | Register a scoped provider (one instance per `Scope`)      |
+| `get<T>(token)`       | Resolve a dependency                                       |
+| `createScope(id?)`    | Create a child `Scope`                                     |
 
 ### EntryBuilder (fluent registration)
 
 Every registration method returns an `EntryBuilder` that lets you chain configuration:
 
-| Method | Description |
-|---|---|
-| `.import(...tokens)` | Declare dependencies to inject |
-| `.to(class)` | Map token to a class constructor |
-| `.to(value)` | Map token to an already-created value |
-| `.toSelf()` | Use the token itself as the constructor |
-| `.toFactory(fn)` | Provide a factory function |
-| `.none()` | Register with no provider (set later via scope) |
+| Method               | Description                                     |
+| -------------------- | ----------------------------------------------- |
+| `.import(...tokens)` | Declare dependencies to inject                  |
+| `.to(class)`         | Map token to a class constructor                |
+| `.to(value)`         | Map token to an already-created value           |
+| `.toSelf()`          | Use the token itself as the constructor         |
+| `.toFactory(fn)`     | Provide a factory function                      |
+| `.none()`            | Register with no provider (set later via scope) |
 
 ### Lifetimes
 
@@ -106,10 +106,19 @@ const c = scope2.get(MyScopedService);
 ```typescript
 import express, { Request } from "express";
 import { Container, Scope } from "tiny-di.js";
-import { scopedMiddleware, ScopedRequest } from "tiny-di.js/express";
 
 const container = new Container();
 container.scoped(AUTH_CTX).none();
+
+export type ScopedRequest = Request & { scope: Scope };
+
+export const scopedMiddleware = (container: Container): RequestHandler => {
+  return (req, _res, next): void => {
+    const scope = container.createScope();
+    (req as ScopedRequest)["scope"] = scope;
+    next();
+  };
+};
 
 const app = express();
 app.use(scopedMiddleware(container));
