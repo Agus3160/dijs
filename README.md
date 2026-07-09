@@ -1,4 +1,4 @@
-# dijs
+# tiny-di.js
 
 A lightweight, type-safe **Dependency Injection** container for TypeScript and Node.js. Define your dependencies programmatically with full type inference — no decorators required.
 
@@ -15,17 +15,17 @@ A lightweight, type-safe **Dependency Injection** container for TypeScript and N
 ## Installation
 
 ```sh
-npm install dijs
+npm install tiny-di.js
 # or
-pnpm add dijs
+pnpm add tiny-di.js
 # or
-yarn add dijs
+yarn add tiny-di.js
 ```
 
 ## Quick Start
 
 ```typescript
-import { Container } from "dijs";
+import { Container } from "tiny-di.js";
 
 class Logger {
   log(msg: string) {
@@ -105,8 +105,8 @@ const c = scope2.get(MyScopedService);
 
 ```typescript
 import express, { Request } from "express";
-import { Container, Scope } from "dijs";
-import { scopedMiddleware, ScopedRequest } from "dijs/express";
+import { Container, Scope } from "tiny-di.js";
+import { scopedMiddleware, ScopedRequest } from "tiny-di.js/express";
 
 const container = new Container();
 container.scoped(AUTH_CTX).none();
