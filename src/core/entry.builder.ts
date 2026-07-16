@@ -1,4 +1,4 @@
-import { Entry, Token, UseFactory } from "../types";
+import { Entry, Token, UseAsyncFactory, UseFactory } from "../types";
 import { Constructor, Lifetime } from "../types";
 import { Container } from "./container";
 
@@ -29,6 +29,11 @@ export class EntryBuilder<T> {
     this.container.add(this.config as Entry<T>);
   }
 
+  toAsyncFactory(fn: UseAsyncFactory<T>): void {
+    this.config.useAsyncFactory = fn;
+    this.container.add(this.config as Entry<T>);
+  }
+
   to(v: T): void;
   to(v: Constructor<T>): void;
   to(v: T | Constructor<T>): void {
@@ -39,7 +44,9 @@ export class EntryBuilder<T> {
     }
 
     if (this.config.lifetime === "transient" && this.config.useValue) {
-      throw new Error("transient mode cannot be used with useValue provider");
+      throw new Error(
+        "transient lifetime cannot be used with useValue provider strategy.",
+      );
     }
 
     this.container.add(this.config as Entry<T>);
@@ -51,7 +58,9 @@ export class EntryBuilder<T> {
 
   toSelf(): void {
     if (typeof this.config.provide !== "function") {
-      throw new Error("toSelf cannot be used if provide is not a constructor");
+      throw new Error(
+        "toSelf cannot be used if token is not a class constructor.",
+      );
     }
     this.config.useClass = this.config.provide;
     this.container.add(this.config as Entry<T>);

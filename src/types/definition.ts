@@ -8,6 +8,8 @@ export type Token<T> = symbol | string | Constructor<T>;
 
 export type UseFactory<T> = (...dependencies: any[]) => T;
 
+export type UseAsyncFactory<T> = (...dependencies: any[]) => Promise<T>;
+
 export type Entry<T> = {
   lifetime: Lifetime;
   provide: Token<T>;
@@ -16,4 +18,5 @@ export type Entry<T> = {
   useValue?: T;
   instance?: T;
   useFactory?: UseFactory<T>;
+  useAsyncFactory?: UseAsyncFactory<T>;
 };

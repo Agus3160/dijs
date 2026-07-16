@@ -5,6 +5,7 @@ import { Container } from "./container";
 export class Scope {
   readonly id;
   readonly cache = new Map<Token<unknown>, unknown>();
+
   constructor(
     private readonly container: Container,
     id: string = crypto.randomUUID(),

@@ -3,37 +3,55 @@ import { EntryBuilder } from "./entry.builder";
 import { Scope } from "./scope";
 
 export class Container {
-  private readonly resolving = new Set<Token<unknown>>();
+  // Flags
+  private isValidated = false;
+  private bootstrapped = false;
+
+  // Promises
+  private bootstrapPromise: Promise<void> | null = null;
+
+  // Collections
   private readonly singletons = new Map<Token<unknown>, unknown>();
   private readonly entries = new Map<Token<unknown>, Entry<unknown>>();
+
+  async bootstrap() {
+    if (this.bootstrapped) return;
+    if (this.bootstrapPromise) return this.bootstrapPromise;
+    this.bootstrapPromise = this.initialize();
+    await this.bootstrapPromise;
+    this.bootstrapped = true;
+  }
 
   createScope(id?: string) {
     return new Scope(this, id);
   }
 
-  singleton<T>(provide: Token<T>) {
-    return new EntryBuilder<T>(this, "singleton").provide(provide);
+  singleton<T>(token: Token<T>) {
+    return new EntryBuilder<T>(this, "singleton").provide(token);
   }
 
-  transient<T>(provide: Token<T>) {
-    return new EntryBuilder<T>(this, "transient").provide(provide);
+  transient<T>(token: Token<T>) {
+    return new EntryBuilder<T>(this, "transient").provide(token);
   }
 
-  scoped<T>(provide: Token<T>) {
-    return new EntryBuilder<T>(this, "scoped").provide(provide);
+  scoped<T>(token: Token<T>) {
+    return new EntryBuilder<T>(this, "scoped").provide(token);
   }
 
-  add<T>(dc: Entry<T>) {
-    this.entries.set(dc.provide, dc);
+  add<T>(entry: Entry<T>) {
+    this.entries.set(entry.provide, entry);
   }
 
   get<T>(key: Token<T>, scope?: Scope): T {
     const entry = this.entries.get(key);
-    if (!entry) throw new Error("No provider");
+    if (!entry) throw new Error(`'${this.strKey(key)}' is not registered.`);
 
-    const visiting = new Set<Token<unknown>>();
-    const checked = new Set<Token<unknown>>();
-    this.detectCycle(key, [], visiting, checked);
+    if (!this.isValidated) {
+      const visiting = new Set<Token<unknown>>();
+      const checked = new Set<Token<unknown>>();
+      this.detectCycle(key, [], visiting, checked);
+      this.isValidated = true;
+    }
 
     if (entry.lifetime === "singleton") {
       if (this.singletons.has(key)) return this.singletons.get(key) as T;
@@ -42,24 +60,73 @@ export class Container {
       return instance as T;
     }
 
-    if (entry.lifetime === "scoped" && scope) {
-      if (scope.cache.has(key)) return scope.cache.get(key) as T;
-      const instance = this.create(entry, scope);
-      scope.cache.set(key, instance);
-      return instance as T;
+    if (entry.lifetime === "transient") {
+      return this.create(entry, scope) as T;
     }
 
-    return this.create(entry, scope) as T;
+    if (!scope) {
+      throw new Error(
+        `'${this.strKey(entry.provide)}' requires a scope to be resolved.`,
+      );
+    }
+
+    if (scope.cache.has(key)) return scope.cache.get(key) as T;
+    const instance = this.create(entry, scope);
+    scope.cache.set(key, instance);
+    return instance as T;
   }
 
   private create<T>(entry: Entry<T>, scope?: Scope) {
     let deps: unknown[] = entry.imports.map((d) => this.get(d, scope));
 
-    if (entry.useValue) return entry.useValue;
+    if (entry.useValue !== undefined) return entry.useValue;
+    if (entry.useFactory !== undefined) return entry.useFactory(...deps);
+    if (entry.useClass !== undefined) return new entry.useClass(...deps);
+
+    throw new Error(
+      `There is no provider strategy for '${this.strKey(entry.provide)}'.`,
+    );
+  }
+
+  private async initialize() {
+    for (const [token, entry] of this.entries) {
+      if (
+        entry.lifetime === "singleton" &&
+        entry.useAsyncFactory !== undefined
+      ) {
+        const instance = await this.createAsync(entry);
+        this.singletons.set(token, instance);
+      }
+    }
+  }
+
+  private async createAsync<T>(entry: Entry<T>): Promise<T> {
+    const deps = await Promise.all(
+      entry.imports.map((dep) => this.getAsync(dep)),
+    );
+
+    if (entry.useAsyncFactory) return entry.useAsyncFactory(...deps);
     if (entry.useFactory) return entry.useFactory(...deps);
     if (entry.useClass) return new entry.useClass(...deps);
+    if (entry.useValue !== undefined) return entry.useValue;
 
-    throw new Error("Cannot create provider");
+    throw new Error(
+      `There is no provider strategy for '${this.strKey(entry.provide)}'.`,
+    );
+  }
+
+  private async getAsync<T>(key: Token<T>): Promise<T> {
+    const entry = this.entries.get(key);
+    if (!entry) throw new Error(`No provider ${this.strKey(key)}`);
+
+    if (entry.lifetime === "singleton") {
+      if (this.singletons.has(key)) return this.singletons.get(key) as T;
+      const instance = await this.createAsync(entry);
+      this.singletons.set(key, instance);
+      return instance as T;
+    }
+
+    return this.createAsync(entry) as T;
   }
 
   private strKey(key: Token<any>): string {
