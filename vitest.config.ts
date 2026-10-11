@@ -4,5 +4,9 @@ export default defineConfig({
   test: {
     include: ["test/**/*.spec.ts"],
     exclude: ["node_modules", "dist"],
+    benchmark: {
+      include: ["test/bench/**/*.bench.ts"],
+      exclude: ["node_modules", "dist"],
+    },
   },
 });

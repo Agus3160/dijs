@@ -1,38 +1,20 @@
 {
   "compilerOptions": {
-    /* Target Environment */
     "target": "ES2022",
     "lib": ["ES2022"],
     "types": ["node"],
-
-    /* Modules & Resolution */
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "moduleDetection": "force",
-    
-    /* JavaScript & Interop Support */
     "allowJs": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-
-    /* Modern TypeScript Rules (TS 5.7+) */
     "rewriteRelativeImportExtensions": true,
-
-    /* Strict Type Checking */
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-
-    /* Compilation Input/Output */
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "sourceMap": true,
-    "skipLibCheck": true,
-    "declaration": true,
-    "declarationMap": true
   },
-  "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

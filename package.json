@@ -1,6 +1,6 @@
 {
   "name": "tiny-di.js",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Lightweight dependency injection container",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,21 +10,20 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "build": "tsc",
-    "test": "vitest"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest",
+    "bench": "vitest bench"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "packageManager": "pnpm@10.26.2+sha512.0e308ff2005fc7410366f154f625f6631ab2b16b1d2e70238444dd6ae9d630a8482d92a451144debc492416896ed16f7b114a86ec68b8404b2443869e68ffda6",
   "devDependencies": {
-    "@types/express": "^5.0.6",
     "@types/node": "^25.9.3",
-    "@types/supertest": "^7.2.0",
-    "express": "^5.2.1",
-    "supertest": "^7.2.2",
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"
   }

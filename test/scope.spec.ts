@@ -1,25 +1,36 @@
 import { describe, it, expect } from "vitest";
-import { Container } from "../src";
+import { Request } from "./mock";
+import { Container } from "../src/container/container";
 
-class A {}
+describe("Scoped", () => {
+  it("should generate a scoped dependency", () => {
+    const container = new Container();
+    container.add(Request).self().scoped();
 
-class B {}
+    const s = container.scope("scope-0");
+    
+    const r0 = s.get(Request);
+    const r1 = s.get(Request);
 
-class C {
-  constructor(readonly b: B) {}
-}
+    expect(r0).toBeDefined();
+    expect(r1).toBeDefined();
+    expect(r0).toBeInstanceOf(Request);
+    expect(r1).toBeInstanceOf(Request);
+    expect(r0).toBe(r1);
+  });
 
-describe("Scope", () => {
-  it("should not be equal instances from different scopes", () => {
-    const c = new Container();
-    c.scoped(A).toSelf();
+  it("should generate different instances from different scopes", () => {
+    const container = new Container();
+    container.add(Request).self().scoped();
 
-    const s1 = c.createScope();
-    const s2 = c.createScope();
+    const s0 = container.scope("scope-0");
+    const s1 = container.scope("scope-1");
 
-    const a1 = s1.get(A);
-    const a2 = s2.get(A);
+    const r0 = s0.get(Request);
+    const r1 = s1.get(Request);
 
-    expect(a1).not.toBe(a2);
+    expect(r0).toBeDefined();
+    expect(r1).toBeDefined();
+    expect(r0).not.toBe(r1);
   });
 });

@@ -1,6 +1,5 @@
-import { Scope } from "../../src";
-import { Request } from "express";
+import { ran } from "./utils";
 
-type UserCtx = { username: string };
-
-export type ScopedRequest = Request & { scope: Scope; user: UserCtx };
+export class Request {
+  id: string = ran(16);
+}
